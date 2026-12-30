@@ -71,22 +71,22 @@ public sealed class AuditActorDetachTests(PostgresFixture fixture) : IAsyncLifet
             "insert into platform.audit_entry (actor_id, module, entity_type, entity_id, action) " +
             $"values ('{OtherUser}', 'identity', 'user_account', '{OtherUser}', 'created') returning id;");
 
-        // Any content rewrite must still raise restrict_violation (42501).
+        // Any content rewrite must still raise restrict_violation (23001).
         var rewrite = await Should.ThrowAsync<PostgresException>(async () =>
             await ExecuteAsync($"update platform.audit_entry set action = 'deleted' where id = {entryId};"));
-        rewrite.SqlState.ShouldBe("42501");
+        rewrite.SqlState.ShouldBe("23001");
 
         // DELETE is rejected outright.
         var delete = await Should.ThrowAsync<PostgresException>(async () =>
             await ExecuteAsync($"delete from platform.audit_entry where id = {entryId};"));
-        delete.SqlState.ShouldBe("42501");
+        delete.SqlState.ShouldBe("23001");
 
         // An update that changes actor_id AND another column is rejected: only the pure detach
         // shape (actor_id -> null, everything else identical) is permitted.
         var mixed = await Should.ThrowAsync<PostgresException>(async () =>
             await ExecuteAsync(
                 $"update platform.audit_entry set actor_id = null, action = 'deleted' where id = {entryId};"));
-        mixed.SqlState.ShouldBe("42501");
+        mixed.SqlState.ShouldBe("23001");
     }
 
     private async Task ExecuteAsync(string sql)
